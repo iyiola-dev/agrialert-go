@@ -1,0 +1,496 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AgriAlert — Crop Intelligence System</title>
+    <style>
+        :root {
+            --bg: #f8faf5;
+            --card-bg: #ffffff;
+            --primary: #2d6a4f;
+            --primary-light: #52b788;
+            --primary-dark: #1b4332;
+            --accent: #d4a017;
+            --text: #1b1b1b;
+            --text-secondary: #555;
+            --border: #d8e4cf;
+            --shadow: 0 2px 12px rgba(0,0,0,0.08);
+            --radius: 12px;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            min-height: 100vh;
+        }
+
+        header {
+            background: linear-gradient(135deg, var(--primary-dark), var(--primary));
+            color: white;
+            padding: 2rem 1.5rem;
+            text-align: center;
+        }
+
+        header h1 {
+            font-size: 2rem;
+            font-weight: 700;
+            margin-bottom: 0.25rem;
+        }
+
+        header h1 span { color: var(--accent); }
+
+        header p {
+            opacity: 0.85;
+            font-size: 1rem;
+            max-width: 500px;
+            margin: 0 auto;
+        }
+
+        .badge {
+            display: inline-block;
+            background: rgba(255,255,255,0.15);
+            border: 1px solid rgba(255,255,255,0.25);
+            border-radius: 20px;
+            padding: 0.25rem 0.75rem;
+            font-size: 0.75rem;
+            margin-top: 0.75rem;
+            letter-spacing: 0.5px;
+        }
+
+        main {
+            max-width: 900px;
+            margin: 0 auto;
+            padding: 2rem 1.5rem;
+        }
+
+        .input-section {
+            background: var(--card-bg);
+            border-radius: var(--radius);
+            box-shadow: var(--shadow);
+            padding: 1.5rem;
+            margin-bottom: 2rem;
+        }
+
+        .input-section label {
+            display: block;
+            font-weight: 600;
+            margin-bottom: 0.5rem;
+            color: var(--primary-dark);
+        }
+
+        textarea {
+            width: 100%;
+            min-height: 100px;
+            padding: 0.75rem 1rem;
+            border: 2px solid var(--border);
+            border-radius: 8px;
+            font-size: 0.95rem;
+            font-family: inherit;
+            resize: vertical;
+            transition: border-color 0.2s;
+        }
+
+        textarea:focus {
+            outline: none;
+            border-color: var(--primary-light);
+        }
+
+        .btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.5rem;
+            margin-top: 1rem;
+            padding: 0.75rem 1.5rem;
+            background: var(--primary);
+            color: white;
+            border: none;
+            border-radius: 8px;
+            font-size: 1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: background 0.2s, transform 0.1s;
+        }
+
+        .btn:hover { background: var(--primary-dark); }
+        .btn:active { transform: scale(0.98); }
+        .btn:disabled {
+            background: #aaa;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .pipeline {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 1rem;
+            margin-bottom: 2rem;
+        }
+
+        .agent-card {
+            background: var(--card-bg);
+            border: 2px solid var(--border);
+            border-radius: var(--radius);
+            padding: 1.25rem 1rem;
+            text-align: center;
+            transition: all 0.3s ease;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .agent-card .icon {
+            font-size: 1.75rem;
+            margin-bottom: 0.5rem;
+        }
+
+        .agent-card .name {
+            font-weight: 600;
+            font-size: 0.85rem;
+            color: var(--primary-dark);
+            margin-bottom: 0.25rem;
+        }
+
+        .agent-card .role {
+            font-size: 0.75rem;
+            color: var(--text-secondary);
+        }
+
+        .agent-card .time {
+            font-size: 0.7rem;
+            color: var(--primary-light);
+            font-weight: 600;
+            margin-top: 0.5rem;
+            opacity: 0;
+            transition: opacity 0.3s;
+        }
+
+        .agent-card.running {
+            border-color: var(--accent);
+            box-shadow: 0 0 0 3px rgba(212, 160, 23, 0.2);
+        }
+
+        .agent-card.running::after {
+            content: '';
+            position: absolute;
+            bottom: 0; left: 0;
+            width: 100%; height: 3px;
+            background: linear-gradient(90deg, var(--accent), var(--primary-light));
+            animation: pulse-bar 1.2s ease-in-out infinite;
+        }
+
+        @keyframes pulse-bar {
+            0%, 100% { opacity: 0.4; }
+            50% { opacity: 1; }
+        }
+
+        .agent-card.done {
+            border-color: var(--primary-light);
+            background: linear-gradient(to bottom, #f0faf4, var(--card-bg));
+        }
+
+        .agent-card.done .time { opacity: 1; }
+
+        .agent-card.error {
+            border-color: #e74c3c;
+            background: #fdf2f2;
+        }
+
+        .report-section {
+            display: none;
+            background: var(--card-bg);
+            border-radius: var(--radius);
+            box-shadow: var(--shadow);
+            padding: 2rem;
+            animation: fadeIn 0.4s ease;
+        }
+
+        .report-section.visible { display: block; }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .report-section h2 {
+            color: var(--primary-dark);
+            font-size: 1.25rem;
+            margin-bottom: 0.5rem;
+        }
+
+        .report-meta {
+            display: flex;
+            gap: 1rem;
+            font-size: 0.8rem;
+            color: var(--text-secondary);
+            margin-bottom: 1.25rem;
+            flex-wrap: wrap;
+        }
+
+        .report-meta span {
+            background: #eef5e9;
+            padding: 0.2rem 0.6rem;
+            border-radius: 4px;
+        }
+
+        .report-content {
+            line-height: 1.7;
+            font-size: 0.95rem;
+            white-space: pre-wrap;
+        }
+
+        .report-content strong { color: var(--primary-dark); }
+
+        .error-box {
+            display: none;
+            background: #fdf2f2;
+            border: 1px solid #e74c3c;
+            color: #c0392b;
+            border-radius: 8px;
+            padding: 1rem;
+            margin-bottom: 1.5rem;
+            font-size: 0.9rem;
+        }
+
+        .error-box.visible { display: block; }
+
+        .examples {
+            margin-top: 0.75rem;
+            display: flex;
+            gap: 0.5rem;
+            flex-wrap: wrap;
+        }
+
+        .example-btn {
+            background: #eef5e9;
+            border: 1px solid var(--border);
+            border-radius: 6px;
+            padding: 0.4rem 0.75rem;
+            font-size: 0.8rem;
+            cursor: pointer;
+            transition: background 0.2s;
+            color: var(--primary-dark);
+        }
+
+        .example-btn:hover { background: #d8e4cf; }
+
+        footer {
+            text-align: center;
+            padding: 2rem;
+            font-size: 0.8rem;
+            color: var(--text-secondary);
+        }
+
+        @media (max-width: 640px) {
+            .pipeline { grid-template-columns: repeat(2, 1fr); }
+            header h1 { font-size: 1.5rem; }
+        }
+    </style>
+</head>
+<body>
+    <header>
+        <h1>🌱 Agri<span>Alert</span></h1>
+        <p>Multi-Agent Crop Intelligence System for Nigerian Farmers</p>
+        <div class="badge">Powered by Gemini 2.0 Flash &bull; Built with Go + ADK</div>
+    </header>
+
+    <main>
+        <div class="input-section">
+            <label for="query">Describe your crop problem</label>
+            <textarea id="query" placeholder="e.g. My tomato leaves have yellow spots and are curling. The fruits have dark patches. I'm farming in Ilorin, Kwara State."></textarea>
+            <div class="examples">
+                <button class="example-btn" onclick="setExample('My tomato leaves have yellow spots and are curling. The fruits have dark patches. I\'m farming in Ilorin, Kwara State.')">Tomato disease</button>
+                <button class="example-btn" onclick="setExample('My maize plants are stunted and the leaves are turning yellow from the tips. I see small insects on the underside of leaves. Located in Kaduna.')">Maize pest</button>
+                <button class="example-btn" onclick="setExample('The cassava leaves have brown spots and some are falling off. The tubers look rotten when I harvest. Farming in Ogun State.')">Cassava rot</button>
+            </div>
+            <button class="btn" id="analyzeBtn" onclick="analyze()">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="M21 21l-4.35-4.35"/></svg>
+                Analyze Crop Problem
+            </button>
+        </div>
+
+        <div class="pipeline" id="pipeline">
+            <div class="agent-card" id="card-diagnosis">
+                <div class="icon">🔬</div>
+                <div class="name">Diagnosis</div>
+                <div class="role">Agricultural Pathologist</div>
+                <div class="time" id="time-diagnosis"></div>
+            </div>
+            <div class="agent-card" id="card-treatment">
+                <div class="icon">💊</div>
+                <div class="name">Treatment</div>
+                <div class="role">Extension Officer</div>
+                <div class="time" id="time-treatment"></div>
+            </div>
+            <div class="agent-card" id="card-market">
+                <div class="icon">💰</div>
+                <div class="name">Market</div>
+                <div class="role">Price Analyst (NGN)</div>
+                <div class="time" id="time-market"></div>
+            </div>
+            <div class="agent-card" id="card-weather">
+                <div class="icon">🌦️</div>
+                <div class="name">Weather</div>
+                <div class="role">Meteorological Advisor</div>
+                <div class="time" id="time-weather"></div>
+            </div>
+        </div>
+
+        <div class="error-box" id="errorBox"></div>
+
+        <div class="report-section" id="reportSection">
+            <h2>📋 AgriAlert Report</h2>
+            <div class="report-meta" id="reportMeta"></div>
+            <div class="report-content" id="reportContent"></div>
+        </div>
+    </main>
+
+    <footer>
+        AgriAlert &mdash; Multi-Agent System built with Go &amp; Gemini API
+    </footer>
+
+    <script>
+        const agentMap = {
+            'diagnosis_agent': 'diagnosis',
+            'treatment_agent': 'treatment',
+            'market_agent': 'market',
+            'weather_agent': 'weather'
+        };
+
+        function setExample(text) {
+            document.getElementById('query').value = text;
+        }
+
+        function resetCards() {
+            Object.values(agentMap).forEach(name => {
+                const card = document.getElementById('card-' + name);
+                card.className = 'agent-card';
+                document.getElementById('time-' + name).textContent = '';
+            });
+            document.getElementById('reportSection').classList.remove('visible');
+            document.getElementById('errorBox').classList.remove('visible');
+        }
+
+        function setCardsRunning() {
+            Object.values(agentMap).forEach(name => {
+                document.getElementById('card-' + name).classList.add('running');
+            });
+        }
+
+        function setCardDone(agentName, durationMs) {
+            const key = agentMap[agentName];
+            if (!key) return;
+            const card = document.getElementById('card-' + key);
+            card.classList.remove('running');
+            card.classList.add('done');
+            document.getElementById('time-' + key).textContent = (durationMs / 1000).toFixed(1) + 's';
+        }
+
+        function setCardError(agentName) {
+            const key = agentMap[agentName];
+            if (!key) return;
+            const card = document.getElementById('card-' + key);
+            card.classList.remove('running');
+            card.classList.add('error');
+        }
+
+        function renderMarkdown(text) {
+            return text
+                .replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>')
+                .replace(/\*(.*?)\*/g, '<em>$1</em>')
+                .replace(/^### (.+)$/gm, '<h4 style="margin:1rem 0 0.25rem;color:var(--primary-dark)">$1</h4>')
+                .replace(/^## (.+)$/gm, '<h3 style="margin:1.25rem 0 0.25rem;color:var(--primary-dark)">$1</h3>')
+                .replace(/^- (.+)$/gm, '• $1')
+                .replace(/\n/g, '<br>');
+        }
+
+        async function analyze() {
+            const query = document.getElementById('query').value.trim();
+            if (!query) {
+                alert('Please describe your crop problem.');
+                return;
+            }
+
+            const btn = document.getElementById('analyzeBtn');
+            btn.disabled = true;
+            btn.innerHTML = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="animation:spin 1s linear infinite"><path d="M12 2v4m0 12v4m-7.07-3.93l2.83-2.83m8.48-8.48l2.83-2.83M2 12h4m12 0h4M4.93 4.93l2.83 2.83m8.48 8.48l2.83 2.83"/></svg> Analyzing...';
+
+            resetCards();
+            setCardsRunning();
+
+            try {
+                const resp = await fetch('/analyze', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ query })
+                });
+
+                const data = await resp.json();
+
+                if (data.error) {
+                    document.getElementById('errorBox').textContent = 'Error: ' + data.error;
+                    document.getElementById('errorBox').classList.add('visible');
+                    Object.values(agentMap).forEach(name => {
+                        document.getElementById('card-' + name).classList.remove('running');
+                    });
+                    return;
+                }
+
+                // Update agent cards based on agents_called
+                if (data.agents_called) {
+                    data.agents_called.forEach(name => {
+                        const key = agentMap[name];
+                        if (key) {
+                            const card = document.getElementById('card-' + key);
+                            card.classList.remove('running');
+                            card.classList.add('done');
+                        }
+                    });
+                }
+                // Mark any still-running cards as done (orchestrator handles them)
+                Object.values(agentMap).forEach(name => {
+                    const card = document.getElementById('card-' + name);
+                    if (card.classList.contains('running')) {
+                        card.classList.remove('running');
+                        card.classList.add('done');
+                    }
+                });
+
+                // Show report
+                const meta = document.getElementById('reportMeta');
+                meta.innerHTML = '';
+                if (data.agents_called) {
+                    data.agents_called.forEach(a => {
+                        const span = document.createElement('span');
+                        span.textContent = '✓ ' + a.replace('_agent', '').replace('_', ' ');
+                        meta.appendChild(span);
+                    });
+                }
+                const totalSpan = document.createElement('span');
+                totalSpan.textContent = '⏱ ' + (data.total_time_ms / 1000).toFixed(1) + 's total';
+                meta.appendChild(totalSpan);
+
+                document.getElementById('reportContent').innerHTML = renderMarkdown(data.report);
+                document.getElementById('reportSection').classList.add('visible');
+
+            } catch (err) {
+                document.getElementById('errorBox').textContent = 'Network error: ' + err.message;
+                document.getElementById('errorBox').classList.add('visible');
+                Object.values(agentMap).forEach(name => {
+                    document.getElementById('card-' + name).classList.remove('running');
+                });
+            } finally {
+                btn.disabled = false;
+                btn.innerHTML = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="M21 21l-4.35-4.35"/></svg> Analyze Crop Problem';
+            }
+        }
+
+        // Add spin animation
+        const style = document.createElement('style');
+        style.textContent = '@keyframes spin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }';
+        document.head.appendChild(style);
+    </script>
+</body>
+</html>
